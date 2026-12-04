@@ -14,6 +14,10 @@ export const SPRITE_FILES = {
   ice: 'assets/ice.png',
   garden: 'assets/garden.png',
   nebula: 'assets/nebula.jpg',
+  veiled1: 'assets/veiled1.png',
+  veiled2: 'assets/veiled2.png',
+  veiled3: 'assets/veiled3.png',
+  veiled4: 'assets/veiled4.png',
 };
 
 const images = {};

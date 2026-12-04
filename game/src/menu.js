@@ -35,20 +35,32 @@ export function saveRecord(state) {
 
 function menuButton(ctx, state, id, x, y, w, h, label, sub = '') {
   const hot = state.hover && state.hover.x >= x && state.hover.x <= x + w && state.hover.y >= y && state.hover.y <= y + h;
-  ctx.fillStyle = hot ? '#0A4A8A' : PALETTE.card;
+  // Painted panel: a darkened cut of the nebula backdrop inside the button,
+  // so the brush texture shows through, trimmed with a double gold edge.
+  const neb = sprite('nebula');
+  if (neb) ctx.drawImage(neb, x, y, w, h, x, y, w, h);
+  else { ctx.fillStyle = PALETTE.ink; ctx.fillRect(x, y, w, h); }
+  ctx.fillStyle = hot ? 'rgba(6, 37, 78, 0.40)' : 'rgba(4, 26, 56, 0.62)';
   ctx.fillRect(x, y, w, h);
   ctx.strokeStyle = PALETTE.gold;
   ctx.lineWidth = 1.5;
   ctx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
+  ctx.strokeStyle = 'rgba(245, 198, 29, 0.35)';
+  ctx.strokeRect(x + 3.5, y + 3.5, w - 7, h - 7);
+  ctx.save();
+  ctx.shadowColor = 'rgba(0, 0, 0, 0.65)';
+  ctx.shadowBlur = 4;
+  ctx.shadowOffsetY = 1;
   ctx.font = SANS(15);
   ctx.fillStyle = PALETTE.cream;
   ctx.textAlign = 'center';
   ctx.fillText(label, x + w / 2, y + (sub ? 26 : h / 2 + 5));
   if (sub) {
     ctx.font = SANS(10, false);
-    ctx.fillStyle = PALETTE.road;
+    ctx.fillStyle = 'rgba(217, 242, 251, 0.88)';
     ctx.fillText(sub, x + w / 2, y + 44);
   }
+  ctx.restore();
   reg(state, id, x, y, w, h);
 }
 
@@ -85,7 +97,7 @@ export function drawTitle(ctx, state) {
   by += 62;
   menuButton(ctx, state, 'records', bx, by, bw, 52, 'SECTOR RECORDS', 'Best survey ledgers');
   by += 62;
-  menuButton(ctx, state, 'seed', bx, by, bw, 44, 'NEW SECTOR SEED', 'Current seed ' + state.seed);
+  menuButton(ctx, state, 'seed', bx, by, bw, 52, 'NEW SECTOR SEED', 'Current seed ' + state.seed);
   menuButton(ctx, state, 'sound', 1180, 16, 48, 32, state.sound ? 'SND' : 'MUTE');
 
   // Best ledger on the title screen.

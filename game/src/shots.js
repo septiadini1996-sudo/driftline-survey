@@ -71,11 +71,30 @@ export function runSelfTest(state, kind) {
   }
 }
 
+/**
+ * Staging for the "chart nearly surveyed" frames: scan every site except one,
+ * so the dossier shows the painted worlds in their richness and a single veiled
+ * "?" world remains to teach the scan mechanic. Scan only — no extra docks, so
+ * discoveries, science and the log stay exactly what the frame's own survey
+ * earned. The tank is topped up before each jump; fuel/day are staged after.
+ */
+function scanAllBut(state, keepId) {
+  for (const site of state.sector.sites) {
+    if (site.id === keepId || site.scanned) continue;
+    state.fuel = state.fuelCap;
+    if (!inScanRange(state, site)) jumpTo(state, site);
+    scanSite(state, site);
+  }
+}
+
 export function stageShot(state, name) {
   state.screen = 'play';
   if (name === 'title') { state.screen = 'title'; return; }
   if (name === 'decision') {
     // A real mid-survey: three discoveries logged, then the wreck's card opens.
+    // The chart behind the card is nearly surveyed — only CINDRA stays veiled.
+    const ember = state.sector.sites.find((s) => s.type === 'ember');
+    scanAllBut(state, ember.id);
     const terran = state.sector.sites.find((s) => s.type === 'terran');
     const ice = state.sector.sites.find((s) => s.type === 'ice');
     const wreck = state.sector.sites.find((s) => s.type === 'wreck');
@@ -92,10 +111,14 @@ export function stageShot(state, name) {
     selectSite(state, wreck.id);
     state.fuel = 71;
     state.day = 12;
+    state.sector.windDay = 4;
     return;
   }
   if (name === 'cradle') {
     // The far run: four discoveries, the Cradle in range, the tank in the red.
+    // Every world on the chart is revealed except FROSTBITE, still veiled.
+    const frostbite = state.sector.sites.filter((s) => s.type === 'ice')[1];
+    scanAllBut(state, frostbite.id);
     const order = ['terran', 'garden', 'ice', 'ember'].map((t) => state.sector.sites.find((s) => s.type === t));
     for (const site of order) {
       if (!inScanRange(state, site)) jumpTo(state, site);
@@ -105,11 +128,13 @@ export function stageShot(state, name) {
       if (state.decision) chooseDecision(state, 2);
     }
     const cradle = state.sector.sites.find((s) => s.type === 'cradle');
+    state.fuel = state.fuelCap; // staging top-up: the run must reach the Cradle
     jumpTo(state, cradle);
     scanSite(state, cradle);
     selectSite(state, cradle.id);
     state.fuel = 14;
     state.day = 24;
+    state.sector.windDay = 6;
     state.bannerOverride = {
       headline: 'STRANDING IN 2 JUMPS — THE CRADLE RUN NEEDS 3',
       chain1: 'THE CACHE AT VEY IS THE WAY BACK',
@@ -117,7 +142,10 @@ export function stageShot(state, name) {
     };
     return;
   }
-  // Default: the cover — mid-survey, mid-drift, garden selected.
+  // Default: the cover — mid-survey, mid-drift, garden selected. The sector is
+  // nearly surveyed: only DEPOT NINE still hides behind its veil.
+  const depot = state.sector.sites.find((s) => s.type === 'cache');
+  scanAllBut(state, depot.id);
   const garden = state.sector.sites.find((s) => s.type === 'garden');
   const terran = state.sector.sites.find((s) => s.type === 'terran');
   if (!inScanRange(state, terran)) jumpTo(state, terran);
@@ -135,5 +163,6 @@ export function stageShot(state, name) {
   }
   state.fuel = 57;
   state.day = 9;
+  state.sector.windDay = 3;
   state.shotRing = { x: garden.x, y: garden.y, r: garden.radius };
 }

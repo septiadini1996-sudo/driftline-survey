@@ -137,17 +137,48 @@ function drawHud(ctx, state) {
 }
 
 function drawBanner(ctx, state) {
-  const y = 56;
+  // The mechanic banner: a gold-framed bar on solid navy — the loudest element
+  // on the frame after the game title. Headline big and bold; the cause chains
+  // beneath it in cream at a size the jury's contact sheet can still read.
+  const y = 53;
   const b = state.bannerOverride || BANNER;
-  ctx.fillStyle = 'rgba(245, 198, 29, 0.08)';
-  ctx.fillRect(0, y, VIEW.width, 34);
-  ctx.strokeStyle = 'rgba(245, 198, 29, 0.5)';
-  ctx.beginPath(); ctx.moveTo(0, y + 33.5); ctx.lineTo(VIEW.width, y + 33.5); ctx.stroke();
-  text(ctx, b.headline, 640, y + 15, FONT(15), PALETTE.gold, 'center');
-  text(ctx, `${b.chain1}   ·   ${b.chain2}`, 640, y + 29, SANS(9), PALETTE.road, 'center');
+  ctx.fillStyle = PALETTE.ink;
+  ctx.fillRect(0, y, VIEW.width, 40);
+  ctx.strokeStyle = PALETTE.gold;
+  ctx.lineWidth = 1.5;
+  ctx.strokeRect(0.5, y + 0.5, VIEW.width - 1, 39);
+  ctx.strokeStyle = 'rgba(245, 198, 29, 0.35)';
+  ctx.strokeRect(3.5, y + 3.5, VIEW.width - 7, 33);
+  text(ctx, b.headline, 640, y + 19, FONT(19), PALETTE.gold, 'center');
+  text(ctx, `${b.chain1}   ·   ${b.chain2}`, 640, y + 34, SANS(11), PALETTE.cream, 'center');
 }
 
 // ---- chart -----------------------------------------------------------------
+// ---- veiled (unscanned) sites ------------------------------------------------
+// An unscanned site is a painted world lost in shadow and nebula mist — one of
+// four veiled variants, chosen by site id so neighbours never look cloned. The
+// dashed ring, the name label and a small gold "?" badge on the planet's lower
+// edge keep "unscanned — scan to reveal" readable at a glance.
+const VEILED_KEYS = ['veiled1', 'veiled2', 'veiled3', 'veiled4'];
+export function veiledKey(site) { return VEILED_KEYS[site.id % VEILED_KEYS.length]; }
+
+export function drawVeiled(ctx, site, x, y, r) {
+  drawSprite(ctx, veiledKey(site), x, y, r * 2.15, 0);
+  ctx.strokeStyle = 'rgba(217, 242, 251, 0.6)';
+  ctx.setLineDash([3, 4]);
+  ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.stroke();
+  ctx.setLineDash([]);
+  // Gold "?" badge straddling the planet's lower edge.
+  const br = Math.max(7, Math.min(11, r * 0.26));
+  const by = y + r - br * 0.35;
+  ctx.fillStyle = 'rgba(4, 26, 56, 0.92)';
+  ctx.beginPath(); ctx.arc(x, by, br, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = PALETTE.gold;
+  ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.arc(x, by, br, 0, Math.PI * 2); ctx.stroke();
+  text(ctx, '?', x, by + br * 0.38, SANS(Math.round(br * 1.15)), PALETTE.gold, 'center');
+}
+
 function drawChart(ctx, state) {
   const neb = sprite('nebula');
   ctx.save();
@@ -192,14 +223,8 @@ function drawChart(ctx, state) {
     if (site.scanned) {
       drawSprite(ctx, SITE_TYPES[site.type].sprite, site.x, site.y, site.radius * 2.1, 0);
     } else {
-      // Unscanned: a dark silhouette with a "?" — the mystery of the chart.
-      ctx.fillStyle = 'rgba(4, 26, 56, 0.85)';
-      ctx.beginPath(); ctx.arc(site.x, site.y, site.radius, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = 'rgba(217, 242, 251, 0.6)';
-      ctx.setLineDash([3, 4]);
-      ctx.stroke();
-      ctx.setLineDash([]);
-      text(ctx, '?', site.x, site.y + 11, FONT(26), PALETTE.pale, 'center');
+      // Unscanned: a painted world veiled in shadow and nebula mist.
+      drawVeiled(ctx, site, site.x, site.y, site.radius);
     }
     // Name label under every site.
     text(ctx, site.name, site.x, site.y + site.radius + 14, SANS(10), site.scanned ? PALETTE.cream : PALETTE.road, 'center');
@@ -394,11 +419,7 @@ function drawRightPanel(ctx, state) {
     ctx.strokeStyle = PALETTE.gold;
     ctx.strokeRect(RIGHT.x + 8.5, y + 0.5, RIGHT.w - 17, 207);
     if (sel.scanned) drawSprite(ctx, SITE_TYPES[sel.type].sprite, RIGHT.x + 62, y + 46, 92, 0);
-    else {
-      ctx.fillStyle = 'rgba(4, 26, 56, 0.85)';
-      ctx.beginPath(); ctx.arc(RIGHT.x + 62, y + 46, 34, 0, Math.PI * 2); ctx.fill();
-      text(ctx, '?', RIGHT.x + 62, y + 57, FONT(26), PALETTE.pale, 'center');
-    }
+    else drawVeiled(ctx, sel, RIGHT.x + 62, y + 46, 34);
     text(ctx, sel.name, RIGHT.x + 118, y + 30, FONT(17), PALETTE.cream);
     text(ctx, sel.label, RIGHT.x + 118, y + 50, SANS(10), PALETTE.road);
     text(ctx, sel.scanned ? `VALUE ${sel.value} SCIENCE` : 'VALUE UNKNOWN', RIGHT.x + 118, y + 68, SANS(10), PALETTE.gold);
